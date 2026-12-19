@@ -1,0 +1,26 @@
+# Runs the agent on GitHub's servers and saves a free sample report (great for showing prospects).
+# Actions tab -> "Sample lead report" -> Run workflow. Also runs every Monday.
+name: Sample lead report
+on:
+  workflow_dispatch:
+    inputs:
+      niche: { description: "Business type (OSM tag, e.g. dentist, restaurant, hairdresser)", default: "dentist" }
+      city:  { description: "City name", default: "Austin" }
+  schedule:
+    - cron: "0 12 * * 1"
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - name: Run agent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          NICHE: ${{ inputs.niche || 'dentist' }}
+          CITY: ${{ inputs.city || 'Austin' }}
+        run: python -m app.agent "$NICHE" "$CITY"
+      - uses: actions/upload-artifact@v4
+        with: { name: lead-report, path: reports/cli.csv }
